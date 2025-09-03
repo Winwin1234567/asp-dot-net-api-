@@ -1,5 +1,10 @@
+
+
+// MyFirstApi/Controllers/ProductsController.cs
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore; // Needed for ToListAsync, FindAsync, etc.
 using MyFirstApi.Models;
+using MyFirstApi.Data;
 
 namespace MyFirstApi.Controllers
 {
@@ -7,34 +12,42 @@ namespace MyFirstApi.Controllers
     [Route("api/products")]
     public class ProductsController : ControllerBase
     {
-        private static readonly List<Product> Products = new()
+        // Use a private field to hold the database context
+        private readonly AppDbContext _context;
+
+        // Use dependency injection to get the database context
+        public ProductsController(AppDbContext context)
         {
-            new Product { Id = 1, Name = "Laptop", Price = 1200 },
-            new Product { Id = 2, Name = "Mouse", Price = 25 }
-        };
+            _context = context;
+        }
 
         // GET: api/products
         [HttpGet]
-        public ActionResult<IEnumerable<Product>> GetAll()
+        public async Task<ActionResult<IEnumerable<Product>>> GetAll()
         {
-            return Ok(Products);
+            // Use _context.Products to query the database
+            var products = await _context.Products.ToListAsync();
+            return Ok(products);
         }
 
         // GET: api/products/1
         [HttpGet("{id}")]
-        public ActionResult<Product> GetById(int id)
+        public async Task<ActionResult<Product>> GetById(int id)
         {
-            var product = Products.FirstOrDefault(p => p.Id == id);
+            // Use _context.Products.FindAsync to find a product by ID
+            var product = await _context.Products.FindAsync(id);
             if (product == null) return NotFound();
             return Ok(product);
         }
 
         // POST: api/products
         [HttpPost]
-        public ActionResult<Product> Create(Product product)
+        public async Task<ActionResult<Product>> Create(Product product)
         {
-            product.Id = Products.Max(p => p.Id) + 1;
-            Products.Add(product);
+            // Use _context.Products.Add to add the product to the context
+            _context.Products.Add(product);
+            // Save the changes to the database
+            await _context.SaveChangesAsync();
             return CreatedAtAction(nameof(GetById), new { id = product.Id }, product);
         }
     }
